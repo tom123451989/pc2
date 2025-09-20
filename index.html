@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>PC2 Self-Exponentiation Codename Generator</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 30px; }
+    h1 { color: darkblue; }
+    input, button { padding: 8px 12px; margin: 5px; font-size: 14px; }
+    label { display: block; margin-top: 10px; }
+    .step { margin-bottom: 5px; }
+    .step button { font-size: 12px; margin-left: 10px; }
+    .step-content { display: none; white-space: pre-wrap; font-family: monospace; margin-left: 20px; }
+  </style>
+</head>
+<body>
+  <h1>PC2 Self-Exponentiation Codename Generator</h1>
+  
+  <label for="steps">Enter steps to generate:</label>
+  <input type="number" id="steps" min="0" value="3">
+  
+  <label for="lastCode">Last generated codename (leave empty to start fresh):</label>
+  <input type="text" id="lastCode" style="width: 400px;">
+  
+  <br>
+  <button onclick="generate()">Generate</button>
+  <button onclick="download()">Download as TXT</button>
+  
+  <div id="output"></div>
+  
+  <script>
+    const baseName = "PC2-Septazeropex";
+    const baseExpr = "(10^24)^(10^(10^24))";
+    const baseSuffixes = ["on", "ion", "eon", "aon", "uon", "yon", "zon", "chron", "theon", "heon"];
+    let resultText = "";
+
+    function getDynamicSuffix(step) {
+      const index = step % baseSuffixes.length;
+      const repeat = Math.floor(step / baseSuffixes.length);
+      return baseSuffixes[index] + (repeat > 0 ? repeat : "");
+    }
+
+    function generate() {
+      const steps = parseInt(document.getElementById("steps").value);
+      let lastInput = document.getElementById("lastCode").value.trim();
+      let names = [];
+      let exprs = [];
+      resultText = "";
+      const outputDiv = document.getElementById("output");
+      outputDiv.innerHTML = "";
+
+      if (lastInput === "") {
+        names = [baseName];
+        exprs = [baseExpr];
+      } else {
+        names = [lastInput];
+        exprs = [`(${lastInput})^(${lastInput})`];
+      }
+
+      for (let i = 0; i <= steps; i++) {
+        resultText += `Step ${i}: ${names[i]} = ${exprs[i]}\n`;
+
+        // Create collapsible div for each step
+        const stepDiv = document.createElement("div");
+        stepDiv.className = "step";
+        const stepButton = document.createElement("button");
+        stepButton.textContent = `Step ${i}: ${names[i]} (toggle expression)`;
+        const contentDiv = document.createElement("div");
+        contentDiv.className = "step-content";
+        contentDiv.textContent = exprs[i];
+        stepButton.onclick = () => {
+          contentDiv.style.display = contentDiv.style.display === "none" ? "block" : "none";
+        };
+        stepDiv.appendChild(stepButton);
+        stepDiv.appendChild(contentDiv);
+        outputDiv.appendChild(stepDiv);
+
+        if (i < steps) {
+          const suffix = getDynamicSuffix(i);
+          let newName = baseName + suffix;
+          if (lastInput !== "" && i === 0) {
+            newName = lastInput + suffix;
+          }
+          let newExpr = `(${names[i]})^(${names[i]})`;
+          names.push(newName);
+          exprs.push(newExpr);
+        }
+      }
+
+      // Auto-update last codename
+      document.getElementById("lastCode").value = names[names.length - 1];
+    }
+
+    function download() {
+      if (!resultText) {
+        alert("Please generate results first!");
+        return;
+      }
+      const blob = new Blob([resultText], { type: "text/plain" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "PC2_chain.txt";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>
